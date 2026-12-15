@@ -11,7 +11,7 @@ Quiz estático de Verdadeiro/Falso sobre o Claude Code, em português (pt-BR): 3
 - Rodar localmente (precisa de servidor HTTP; `file://` não funciona por causa de ES modules e `fetch`): `python -m http.server 8080` (ou `npm run serve`) e abrir http://localhost:8080.
 - Testes (runner nativo do Node 18+, sem dependências): `npm test` ou `node --test test/`.
 - Um arquivo de teste só: `node --test test/quiz.test.js`.
-- Não há build, lint nem dependências instaladas. O Node pode não estar instalado nesta máquina (`node -v` falhou na última verificação).
+- Não há build, lint nem dependências instaladas. No Windows, uma sessão aberta antes de instalar o Node pode não enxergar `node` no PATH; reabra o terminal ou recarregue o PATH.
 
 ## Arquitetura
 
@@ -41,6 +41,5 @@ Site estático, JS puro com ES modules, sem framework, sem backend e sem build (
 
 ## Pendências (v1)
 
-- Rodar `npm test` (ainda não executado por falta do Node).
 - Teste manual no navegador: console, teclado, layouts em 320/768/1280 px e Lighthouse ≥ 90.
 - Deploy em hospedagem estática (GitHub Pages ou Netlify); ainda não há repositório remoto.

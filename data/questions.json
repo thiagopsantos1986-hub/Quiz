@@ -18,7 +18,7 @@
       "statement": "O Claude Code pode ler arquivos do projeto e editar código com a sua permissão.",
       "answer": true,
       "explanation": "Ele lê e edita arquivos, mas pede aprovação conforme o modo de permissão configurado.",
-      "reference": "https://code.claude.com/docs/en/overview"
+      "reference": "https://code.claude.com/docs/en/permissions"
     },
     {
       "id": "ini-003", "level": "iniciante",

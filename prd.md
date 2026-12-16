@@ -17,7 +17,7 @@ Quiz web de perguntas **Verdadeiro/Falso** sobre o Claude Code, com **níveis pr
 | Performance | Lighthouse ≥ 90 (Performance, Acessibilidade) |
 
 ### Fora de escopo (v1)
-Login, ranking global, backend, captação de e-mail, compartilhamento em redes, painel admin, modo adaptativo.
+Login, ranking global, captação de e-mail, compartilhamento em redes, painel admin, modo adaptativo.
 
 ## 2. Personas
 
@@ -59,33 +59,16 @@ Login, ranking global, backend, captação de e-mail, compartilhamento em redes,
 
 - **Acessibilidade (WCAG 2.1 AA):** navegação por teclado (teclas V/F e Enter), foco visível, contraste adequado, `aria-live` para feedback, não depender só de cor para certo/errado.
 - **Responsivo:** mobile-first; funciona de 320px até desktop.
-- **Performance:** sem frameworks pesados; bundle total < 100 KB (sem contar fontes).
-- **Privacidade:** nenhum dado enviado a servidores; sem cookies de terceiros; sem analytics na v1.
+- **Performance:** Lighthouse ≥ 90. O limite de 100 KB de bundle valia para a versão estática e não se aplica ao Next.js.
+- **Privacidade:** o servidor grava apenas sessões anônimas (respostas e hash com sal do IP, usado para limitar abuso); sem cookies de terceiros; sem analytics.
 - **Compatibilidade:** últimas 2 versões de Chrome, Edge, Firefox e Safari.
 - **Manutenibilidade:** perguntas editáveis sem tocar no código.
 
 ## 6. Arquitetura técnica
 
-**Stack:** site estático — HTML5 + CSS + JavaScript (ES modules), **sem build obrigatório e sem backend**. Perguntas em JSON. Deploy em hospedagem estática (GitHub Pages ou Netlify).
+**Stack:** Next.js (App Router) + TypeScript + Supabase, com deploy na Vercel. A correção é feita no servidor e o gabarito só chega ao navegador depois da resposta. A estrutura de pastas está no `CLAUDE.md`.
 
-### Estrutura de pastas
-```
-Quiz/
-├── index.html
-├── css/
-│   └── styles.css
-├── js/
-│   ├── main.js        # bootstrap e roteamento de telas
-│   ├── quiz.js        # lógica: estado, pontuação, níveis
-│   ├── ui.js          # renderização das telas
-│   └── storage.js     # wrapper do localStorage
-├── data/
-│   └── questions.json
-├── prd.md
-└── README.md
-```
-
-### Modelo de dados — `data/questions.json`
+### Modelo de dados — `data/questions.json` (fonte do seed do banco)
 ```json
 {
   "version": 1,
@@ -115,10 +98,11 @@ Validação no carregamento: ids únicos, `level` existente, `answer` booleano, 
 ### Segurança
 - Renderizar texto com `textContent` (nunca `innerHTML` com dados do JSON).
 - Links de referência com `rel="noopener noreferrer"` e `target="_blank"`.
-- Content-Security-Policy restritiva via `<meta>`.
+- Content-Security-Policy restritiva, com nonce por requisição (`proxy.ts`).
+- Chave secreta do Supabase apenas no servidor.
 
 ### Testes
-- Testes unitários da lógica (`quiz.js`, `storage.js`) com Vitest ou o runner nativo do Node (`node --test`).
+- Testes unitários da lógica (`quiz.js`, `storage.js`) com o runner nativo do Node (`node --test`).
 - Teste de validação do `questions.json` (schema e ids únicos) rodando em CI/local.
 - Checklist manual: teclado, leitor de tela, mobile.
 
@@ -177,4 +161,4 @@ Meta v1: **21 perguntas** (7 por nível), equilíbrio entre V e F (~50/50). Perg
 
 ## 11. Evoluções futuras (pós-v1)
 
-Compartilhar resultado (card/texto), banco maior com sorteio, modo adaptativo, ranking e login (exigiria backend), timer, i18n (EN/ES), analytics com consentimento.
+Compartilhar resultado (card/texto), banco maior com sorteio, modo adaptativo, ranking e login, timer, i18n (EN/ES), analytics com consentimento.

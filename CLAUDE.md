@@ -4,42 +4,63 @@ Este arquivo fornece orientações ao Claude Code (claude.ai/code) ao trabalhar 
 
 ## O que é
 
-Quiz estático de Verdadeiro/Falso sobre o Claude Code, em português (pt-BR): 3 níveis sequenciais (Iniciante → Intermediário → Avançado), 7 perguntas cada (21 no total), com explicação e link da documentação oficial em cada resposta. Texto da interface e conteúdo das perguntas são em pt-BR. O `prd.md` é a fonte de verdade de escopo e requisitos.
+Quiz de Verdadeiro/Falso sobre o Claude Code, em português (pt-BR): 3 níveis sequenciais (Iniciante → Intermediário → Avançado), 7 perguntas cada (21 no total), com explicação e link da documentação oficial em cada resposta. Texto da interface e conteúdo das perguntas são em pt-BR. O `prd.md` é a fonte de verdade de escopo e requisitos.
+
+Next.js 16 (App Router) + TypeScript + Supabase, com deploy previsto na Vercel. A versão estática anterior (HTML/JS puro) está na branch `main` até o merge e no histórico do git.
 
 ## Comandos
 
-- Rodar localmente (precisa de servidor HTTP; `file://` não funciona por causa de ES modules e `fetch`): `python -m http.server 8080` (ou `npm run serve`) e abrir http://localhost:8080.
-- Testes (runner nativo do Node 18+, sem dependências): `npm test` ou `node --test test/`.
-- Um arquivo de teste só: `node --test test/quiz.test.js`.
-- Não há build, lint nem dependências instaladas. No Windows, uma sessão aberta antes de instalar o Node pode não enxergar `node` no PATH; reabra o terminal ou recarregue o PATH.
+- `npm install`, depois `npm run dev` (http://localhost:3000). Precisa do `.env.local` (copie de `.env.local.example`) e de um Supabase com a migration e o seed aplicados.
+- Supabase local (requer Docker): `npx supabase start`, `npx supabase db reset` (reaplica migration e seed), `npx supabase status` (URL e chaves), `npx supabase stop`.
+- Verificações (as mesmas do CI): `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`. `npm run format` corrige a formatação.
+- Um arquivo de teste só: `node --test test/quiz.test.ts`. Os testes não precisam de banco.
+- `npm run seed:generate`: regera `supabase/seed.sql` depois de editar `data/questions.json`.
+- Node 22.18 ou mais recente (os testes rodam `.ts` direto). No Windows, uma sessão aberta antes de instalar o Node pode não enxergar `node` no PATH; reabra o terminal.
 
 ## Arquitetura
 
-Site estático, JS puro com ES modules, sem framework, sem backend e sem build (bundle < 100 KB).
+- `app/`: `page.tsx` (Server Component) carrega as perguntas **sem gabarito** e entrega para `components/QuizApp.tsx`. `app/api/session` cria a sessão; `app/api/answer` corrige no servidor.
+- `components/`: `QuizApp.tsx` orquestra o fluxo (cliente); os demais só renderizam telas. Foco e `aria-live` em `a11y.ts`.
+- `lib/` (puro, sem DOM nem rede): `quiz.ts` (estado imutável `{ order, levelIndex, questionIndex, answers[], score }`, RNG injetável), `storage.ts` (nunca lança; cai para memória), `validate.ts`, `seed.ts`, `config.ts` (faixas, limite de sessões, validade do token).
+- `lib/server/`: `service.ts` (regras, recebe o repositório por parâmetro), `token.ts` (HMAC), `ip.ts` (hash do IP) são testáveis; `db.ts`, `env.ts`, `http.ts` importam `server-only`.
+- `types/quiz.ts`: tipos compartilhados.
+- `proxy.ts`: CSP com nonce. Por isso todas as páginas são renderizadas a cada requisição.
+- `supabase/migrations/`: tabelas `levels`, `questions`, `quiz_sessions`, `answers` e a função `create_quiz_session` (limite por IP).
+- `data/questions.json`: fonte das perguntas. O banco é carregado a partir dele pelo seed; editar o JSON não muda o banco até rodar o seed. Cada pergunta precisa de `id` único, `level` existente, `answer` booleano, `explanation` e `reference` (URL https).
 
-- `js/quiz.js`: lógica **pura**, sem DOM. O estado é imutável (cada função devolve um novo estado): `{ order, levelIndex, questionIndex, answers[], score }`. `order` guarda os ids já embaralhados por nível, o que permite retomar um quiz interrompido. O RNG é injetável (`createQuiz(data, {rng})`) para testes determinísticos.
-- `js/storage.js`: `createStorage(backend, key)` recebe o backend por parâmetro (mockável) e nunca lança erro; se o `localStorage` estiver indisponível ou corrompido, cai para memória. Chave `quiz-claude-code:v1` → `{ best, lastAttempt, history[], inProgress }`.
-- `js/validate.js`: `validateQuestions(data)` devolve a lista de erros (vazia = válido). Usado no carregamento (`main.js`) e em `test/questions.test.js`.
-- `js/config.js`: faixas de classificação (0–8 / 9–15 / 16–21), chave do storage e limite do histórico.
-- `js/ui.js`: só renderiza telas, via `createElement` + `textContent`. `js/main.js`: carrega e valida o JSON, orquestra o fluxo, grava progresso a cada resposta e liga as respostas. Os atalhos V/F ficam em `ui.js` e só valem com o foco no cartão da pergunta (WCAG 2.1.4).
-- `data/questions.json`: banco de perguntas, editável sem tocar no código. Cada pergunta precisa de `id` único, `level` existente, `answer` booleano, `explanation` e `reference` (URL https).
+O estado do quiz (inclusive o token da sessão) fica no `localStorage`, chave `quiz-claude-code:v1` → `{ best, lastAttempt, history[], inProgress }`. O banco guarda só sessões anônimas e respostas.
+
+Em `lib/`, use imports relativos com extensão `.ts` (o `node --test` não resolve o alias `@/`).
+
+## Variáveis de ambiente
+
+| Variável | Uso |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | URL do projeto |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | reservada, o app não usa |
+| `SUPABASE_SERVICE_ROLE_KEY` | acesso ao banco, só no servidor |
+| `QUIZ_SESSION_SECRET` | assina o token de sessão |
+| `IP_HASH_SALT` | sal do hash de IP |
+| `NEXT_PUBLIC_APP_URL` | URL pública (metadata) |
+
+Variável nova: inclua em `.env.local.example`.
 
 ## Restrições a respeitar
 
-- **Segurança:** texto vindo do JSON sempre com `textContent`, nunca `innerHTML`. Links externos com `target="_blank" rel="noopener noreferrer"`. A CSP do `index.html` bloqueia script e estilo inline: não adicione `<script>` ou `style=""` inline (manipular `el.style` via JS é permitido).
-- **Privacidade:** nenhuma chamada de rede com dados do usuário, sem cookies de terceiros, sem analytics.
-- **Acessibilidade (WCAG 2.1 AA):** operável só por teclado, foco visível, `aria-live` no feedback (via `#announcer`, região fixa no `index.html`), certo/errado nunca só por cor (ícone + texto), respeitar `prefers-color-scheme` e `prefers-reduced-motion`.
-- **Conteúdo:** o Claude Code muda rápido. Toda pergunta nova ou alterada deve ser conferida na documentação oficial (code.claude.com/docs) e ter `reference` apontando para uma página que realmente abre. Manter ~50/50 entre verdadeiro e falso (hoje 11 V / 10 F).
-- Fora de escopo na v1: login, ranking, backend, captação de e-mail, compartilhamento, painel admin, modo adaptativo.
+- **Segredos:** `SUPABASE_SERVICE_ROLE_KEY`, `QUIZ_SESSION_SECRET` e `IP_HASH_SALT` nunca com prefixo `NEXT_PUBLIC_` nem importados por componente de cliente. Não crie nem versione `.env.local`.
+- **Gabarito:** `answer`, `explanation` e `reference` só saem do servidor depois da resposta.
+- **Banco:** RLS ligado, sem policies. Mudança de schema é uma migration nova, não edição de uma já aplicada.
+- **Segurança:** texto sempre como filho JSX, nunca `dangerouslySetInnerHTML`. Links externos com `target="_blank" rel="noopener noreferrer"`. Sem `unsafe-inline` em produção na CSP; não use `style={{…}}`.
+- **Privacidade:** do jogador só se grava o hash do IP e as respostas. Sem cookies de terceiros e sem analytics.
+- **Acessibilidade (WCAG 2.1 AA):** operável só por teclado, foco visível, `aria-live` no feedback (via `#announcer`, fixo no `layout.tsx`), certo/errado nunca só por cor, respeitar `prefers-color-scheme` e `prefers-reduced-motion`. Os atalhos V/F só valem com o foco no cartão da pergunta.
+- **Conteúdo:** o Claude Code muda rápido. Toda pergunta nova ou alterada deve ser conferida na documentação oficial (code.claude.com/docs) e ter `reference` apontando para uma página que realmente abre. Manter ~50/50 entre verdadeiro e falso (hoje 11 V / 10 F). Comandos de barra: use `https://code.claude.com/docs/en/commands` (a URL `.../slash-commands` mostra a página de skills).
+- **Dependências:** TypeScript fica na versão 6 enquanto o lint do Next não suportar a 7.
+- Fora de escopo: login, ranking, captação de e-mail, compartilhamento, painel admin, modo adaptativo.
 
-## Diferenças em relação ao PRD
+## Pendências
 
-- Foram adicionados `js/config.js`, `js/validate.js`, `package.json` e a pasta `test/` (o PRD só lista `main`, `quiz`, `ui` e `storage`).
-- Os testes usam `node --test` (uma das duas opções do PRD); Vitest não é usado.
-- As páginas de comandos de barra estão em `https://code.claude.com/docs/en/commands`; a URL `.../slash-commands` abre, mas mostra a página de skills, então não deve ser usada como `reference`.
-- O `inProgress` é salvo a cada resposta e removido ao registrar a tentativa final (ao concluir a última pergunta, antes do resumo do nível); só retoma se o estado salvo for compatível com o banco de perguntas atual (`isValidState`).
-
-## Pendências (v1)
-
-- Teste manual no navegador: console, teclado, layouts em 320/768/1280 px e Lighthouse ≥ 90.
-- Ativar o GitHub Pages (Settings → Pages → Source: GitHub Actions). O deploy está em `.github/workflows/deploy.yml`. Repositório remoto: https://github.com/thiagopsantos1986-hub/Quiz (branch `main`).
+- O projeto Supabase na nuvem já tem a migration `0001_init` e o seed (aplicados em 2026-12-16). Falta testar a interface no navegador.
+- Conectar o repositório na Vercel e cadastrar as variáveis. Remoto: https://github.com/thiagopsantos1986-hub/Quiz.
+- O limite por IP confia no `x-forwarded-for` da Vercel; em outro host, revisar `lib/server/ip.ts`.
+- Não há limpeza automática de sessões antigas no banco.
+- Lighthouse ≥ 90 e teste com leitor de tela.

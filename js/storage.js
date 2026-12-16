@@ -5,10 +5,21 @@ import { STORAGE_KEY, HISTORY_LIMIT } from './config.js';
 
 const EMPTY = () => ({ best: null, lastAttempt: null, history: [], inProgress: null });
 
-export function createStorage(backend = globalThis.localStorage, key = STORAGE_KEY) {
+// Só acessar `localStorage` já lança SecurityError se o navegador bloquear os dados do site.
+function defaultBackend() {
+  try {
+    return globalThis.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function createStorage(backend = defaultBackend(), key = STORAGE_KEY) {
   let memory = EMPTY();
+  let unsaved = false; // a última gravação falhou: a memória é mais nova que o backend
 
   function read() {
+    if (unsaved) return memory;
     try {
       const raw = backend?.getItem(key);
       if (!raw) return memory;
@@ -24,8 +35,9 @@ export function createStorage(backend = globalThis.localStorage, key = STORAGE_K
     memory = data;
     try {
       backend?.setItem(key, JSON.stringify(data));
+      unsaved = false;
     } catch {
-      /* sem persistência: segue em memória */
+      unsaved = true; // sem persistência: segue em memória
     }
   }
 

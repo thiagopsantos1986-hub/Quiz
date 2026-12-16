@@ -60,3 +60,23 @@ test('sem backend (undefined) funciona em memória', () => {
   st.recordAttempt(attempt(2));
   assert.equal(st.read().best, 2);
 });
+
+test('localStorage que lança ao ser acessado não quebra', () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get() { throw new Error('SecurityError'); } });
+  try {
+    const st = createStorage();
+    st.recordAttempt(attempt(6));
+    assert.equal(st.read().best, 6);
+  } finally {
+    if (original) Object.defineProperty(globalThis, 'localStorage', original);
+    else delete globalThis.localStorage;
+  }
+});
+
+test('falha ao gravar não volta para o valor antigo', () => {
+  const full = { getItem: () => JSON.stringify({ best: 3 }), setItem() { throw new Error('cota cheia'); } };
+  const st = createStorage(full);
+  st.recordAttempt(attempt(20));
+  assert.equal(st.read().best, 20);
+});

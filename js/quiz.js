@@ -99,7 +99,16 @@ export function wrongAnswers(data, state) {
 export function isValidState(data, state) {
   if (!state || !Array.isArray(state.order) || !Array.isArray(state.answers)) return false;
   if (state.order.length !== data.levels.length) return false;
-  const ids = new Set(data.questions.map((q) => q.id));
-  if (!state.order.every((lvl) => Array.isArray(lvl) && lvl.every((id) => ids.has(id)))) return false;
-  return Number.isInteger(state.levelIndex) && Number.isInteger(state.questionIndex) && Number.isInteger(state.score);
+  // Cada nível salvo precisa ter exatamente as perguntas que o banco tem hoje.
+  const sameBank = data.levels.every((lv, i) => {
+    const expected = new Set(data.questions.filter((q) => q.level === lv.id).map((q) => q.id));
+    const saved = state.order[i];
+    return Array.isArray(saved) && saved.length === expected.size
+      && new Set(saved).size === saved.length && saved.every((id) => expected.has(id));
+  });
+  if (!sameBank) return false;
+  const { levelIndex, questionIndex, score, answers } = state;
+  return Number.isInteger(levelIndex) && levelIndex >= 0 && levelIndex < state.order.length
+    && Number.isInteger(questionIndex) && questionIndex >= 0 && questionIndex < state.order[levelIndex].length
+    && Number.isInteger(score) && answers.every((a) => a && typeof a.id === 'string');
 }

@@ -2,6 +2,9 @@
 
 const app = () => document.getElementById('app');
 
+// A região aria-live fica fixa no index.html: leitores de tela só anunciam mudanças em regiões já existentes.
+const announce = (text) => { document.getElementById('announcer').textContent = text; };
+
 function h(tag, props = {}, ...children) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
@@ -16,6 +19,7 @@ function h(tag, props = {}, ...children) {
 }
 
 function mount(nodes, focusSelector = 'h1') {
+  announce('');
   const root = app();
   root.replaceChildren(...[].concat(nodes));
   const target = root.querySelector(focusSelector) ?? root;
@@ -67,7 +71,7 @@ export function renderQuestion(view, feedback, { onAnswer, onNext }) {
     const right = answered && feedback.answer === value;
     return h('button', {
       type: 'button',
-      class: `choice${picked ? ' picked' : ''}${right ? ' right' : ''}${picked && !right ? ' wrong' : ''}`,
+      class: `choice${right ? ' right' : ''}${picked && !right ? ' wrong' : ''}`,
       disabled: answered,
       onclick: () => onAnswer(value),
       'aria-keyshortcuts': key,
@@ -79,29 +83,42 @@ export function renderQuestion(view, feedback, { onAnswer, onNext }) {
     );
   };
 
-  const live = h('div', { class: 'feedback', 'aria-live': 'polite', 'aria-atomic': 'true' });
+  const box = h('div', { class: 'feedback' });
+  // Atalhos só com o foco no cartão da pergunta (WCAG 2.1.4).
+  const onKey = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key.toLowerCase();
+    if (k === 'v') onAnswer(true);
+    else if (k === 'f') onAnswer(false);
+  };
+
+  let verdict = '';
+  let detail = '';
   if (answered) {
-    live.classList.add(feedback.correct ? 'ok' : 'no');
-    live.append(
-      h('p', { class: 'verdict', text: feedback.correct ? '✓ Correto!' : '✗ Incorreto.' }),
-      h('p', { text: `A afirmação é ${feedback.answer ? 'verdadeira' : 'falsa'}. ${feedback.explanation}` }),
+    verdict = feedback.correct ? '✓ Correto!' : '✗ Incorreto.';
+    detail = `A afirmação é ${feedback.answer ? 'verdadeira' : 'falsa'}. ${feedback.explanation}`;
+    box.classList.add(feedback.correct ? 'ok' : 'no');
+    box.append(
+      h('p', { class: 'verdict', text: verdict }),
+      h('p', { text: detail }),
       h('a', { href: feedback.reference, target: '_blank', rel: 'noopener noreferrer', text: 'Saiba mais (documentação oficial)' }),
     );
   }
 
   mount([
     header(view),
-    card(
+    h('section', { class: 'card', tabindex: '-1', onkeydown: answered ? null : onKey },
       h('p', { class: 'eyebrow', text: `Pergunta ${view.position}` }),
       h('h1', { class: 'statement', id: 'statement', text: view.statement }),
       h('div', { class: 'choices', role: 'group', 'aria-labelledby': 'statement' },
         choice(true, 'Verdadeiro', 'V'),
         choice(false, 'Falso', 'F'),
       ),
-      live,
+      box,
       answered && btn(feedback.isLast ? 'Concluir nível' : 'Próxima', onNext, 'btn next'),
     ),
   ], answered ? '.next' : '.statement');
+  if (answered) announce(`${verdict} ${detail}`);
 }
 
 export function renderLevelSummary({ summary, isFinal, onContinue }) {

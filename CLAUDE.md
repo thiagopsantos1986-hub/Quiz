@@ -21,14 +21,14 @@ Site estático, JS puro com ES modules, sem framework, sem backend e sem build (
 - `js/storage.js`: `createStorage(backend, key)` recebe o backend por parâmetro (mockável) e nunca lança erro; se o `localStorage` estiver indisponível ou corrompido, cai para memória. Chave `quiz-claude-code:v1` → `{ best, lastAttempt, history[], inProgress }`.
 - `js/validate.js`: `validateQuestions(data)` devolve a lista de erros (vazia = válido). Usado no carregamento (`main.js`) e em `test/questions.test.js`.
 - `js/config.js`: faixas de classificação (0–8 / 9–15 / 16–21), chave do storage e limite do histórico.
-- `js/ui.js`: só renderiza telas, via `createElement` + `textContent`. `js/main.js`: carrega e valida o JSON, orquestra o fluxo, grava progresso a cada resposta e trata os atalhos V/F (a variável `screen` define quando valem).
+- `js/ui.js`: só renderiza telas, via `createElement` + `textContent`. `js/main.js`: carrega e valida o JSON, orquestra o fluxo, grava progresso a cada resposta e liga as respostas. Os atalhos V/F ficam em `ui.js` e só valem com o foco no cartão da pergunta (WCAG 2.1.4).
 - `data/questions.json`: banco de perguntas, editável sem tocar no código. Cada pergunta precisa de `id` único, `level` existente, `answer` booleano, `explanation` e `reference` (URL https).
 
 ## Restrições a respeitar
 
 - **Segurança:** texto vindo do JSON sempre com `textContent`, nunca `innerHTML`. Links externos com `target="_blank" rel="noopener noreferrer"`. A CSP do `index.html` bloqueia script e estilo inline: não adicione `<script>` ou `style=""` inline (manipular `el.style` via JS é permitido).
 - **Privacidade:** nenhuma chamada de rede com dados do usuário, sem cookies de terceiros, sem analytics.
-- **Acessibilidade (WCAG 2.1 AA):** operável só por teclado, foco visível, `aria-live` no feedback, certo/errado nunca só por cor (ícone + texto), respeitar `prefers-color-scheme` e `prefers-reduced-motion`.
+- **Acessibilidade (WCAG 2.1 AA):** operável só por teclado, foco visível, `aria-live` no feedback (via `#announcer`, região fixa no `index.html`), certo/errado nunca só por cor (ícone + texto), respeitar `prefers-color-scheme` e `prefers-reduced-motion`.
 - **Conteúdo:** o Claude Code muda rápido. Toda pergunta nova ou alterada deve ser conferida na documentação oficial (code.claude.com/docs) e ter `reference` apontando para uma página que realmente abre. Manter ~50/50 entre verdadeiro e falso (hoje 11 V / 10 F).
 - Fora de escopo na v1: login, ranking, backend, captação de e-mail, compartilhamento, painel admin, modo adaptativo.
 
@@ -37,7 +37,7 @@ Site estático, JS puro com ES modules, sem framework, sem backend e sem build (
 - Foram adicionados `js/config.js`, `js/validate.js`, `package.json` e a pasta `test/` (o PRD só lista `main`, `quiz`, `ui` e `storage`).
 - Os testes usam `node --test` (uma das duas opções do PRD); Vitest não é usado.
 - As páginas de comandos de barra estão em `https://code.claude.com/docs/en/commands`; a URL `.../slash-commands` abre, mas mostra a página de skills, então não deve ser usada como `reference`.
-- O `inProgress` é salvo a cada resposta e removido ao registrar a tentativa final; só retoma se o estado salvo for compatível com o banco de perguntas atual (`isValidState`).
+- O `inProgress` é salvo a cada resposta e removido ao registrar a tentativa final (ao concluir a última pergunta, antes do resumo do nível); só retoma se o estado salvo for compatível com o banco de perguntas atual (`isValidState`).
 
 ## Pendências (v1)
 

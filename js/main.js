@@ -7,7 +7,6 @@ import * as UI from './ui.js';
 const store = createStorage();
 let data;
 let state;
-let screen = 'none'; // 'question' | 'feedback' | outro — controla os atalhos de teclado
 
 async function load() {
   const res = await fetch('data/questions.json', { cache: 'no-cache' });
@@ -22,7 +21,6 @@ async function load() {
 }
 
 function showStart() {
-  screen = 'start';
   const saved = store.read();
   const resumable = saved.inProgress && Quiz.isValidState(data, saved.inProgress) && !Quiz.isFinished(saved.inProgress);
   UI.renderStart({
@@ -56,7 +54,6 @@ function view() {
 
 function showQuestion() {
   const answered = Quiz.isAnswered(state);
-  screen = answered ? 'feedback' : 'question';
   let feedback = null;
   if (answered) {
     const q = Quiz.currentQuestion(data, state);
@@ -76,36 +73,38 @@ function onAnswer(value) {
   showQuestion();
 }
 
+function recordResult() {
+  store.recordAttempt({
+    score: state.score,
+    total: Quiz.totalQuestions(state),
+    byLevel: Quiz.summaries(data, state).map(({ id, correct, total }) => ({ id, correct, total })),
+  });
+}
+
 function onNext() {
   if (!Quiz.isAnswered(state)) return;
-  if (Quiz.isLevelEnd(state)) {
-    const finishedLevel = state.levelIndex;
-    const isFinal = finishedLevel === data.levels.length - 1;
-    state = Quiz.next(state);
-    store.saveProgress(state);
-    screen = 'summary';
-    UI.renderLevelSummary({
-      summary: Quiz.levelSummary(data, state, finishedLevel),
-      isFinal,
-      onContinue: () => (isFinal ? showResult() : showQuestion()),
-    });
+  const levelEnded = Quiz.isLevelEnd(state);
+  const finishedLevel = state.levelIndex;
+  state = Quiz.next(state);
+  // A tentativa é registrada já aqui: fechar a página no último resumo não pode perdê-la.
+  const isFinal = Quiz.isFinished(state);
+  if (isFinal) recordResult();
+  else store.saveProgress(state);
+
+  if (!levelEnded) {
+    showQuestion();
     return;
   }
-  state = Quiz.next(state);
-  store.saveProgress(state);
-  showQuestion();
+  UI.renderLevelSummary({
+    summary: Quiz.levelSummary(data, state, finishedLevel),
+    isFinal,
+    onContinue: () => (isFinal ? showResult() : showQuestion()),
+  });
 }
 
 function showResult() {
-  screen = 'result';
   const total = Quiz.totalQuestions(state);
   const summaries = Quiz.summaries(data, state);
-  if (store.read().inProgress) {
-    store.recordAttempt({
-      score: state.score, total,
-      byLevel: summaries.map((s) => ({ id: s.id, correct: s.correct, total: s.total })),
-    });
-  }
   const wrong = Quiz.wrongAnswers(data, state);
   UI.renderResult({
     score: state.score, total,
@@ -115,23 +114,15 @@ function showResult() {
     hasWrong: wrong.length > 0,
     onRestart: start,
     onReview: () => {
-      screen = 'review';
       UI.renderReview({ items: wrong, onBack: showResult });
     },
   });
 }
-
-document.addEventListener('keydown', (e) => {
-  if (e.ctrlKey || e.metaKey || e.altKey || screen !== 'question') return;
-  const k = e.key.toLowerCase();
-  if (k === 'v') onAnswer(true);
-  else if (k === 'f') onAnswer(false);
-});
 
 try {
   data = await load();
   showStart();
 } catch (err) {
   console.error(err);
-  UI.renderError(err.message || 'Erro inesperado.');
+  UI.renderError('Verifique sua conexão e tente novamente.');
 }

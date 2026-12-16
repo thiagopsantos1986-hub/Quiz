@@ -71,3 +71,13 @@ test('isValidState rejeita estados incompatíveis', () => {
   assert.ok(!isValidState(data, null));
   assert.ok(!isValidState(data, { ...s, order: [['zzz'], ['b1']] }));
 });
+
+test('isValidState rejeita índices fora do intervalo e banco alterado', () => {
+  const s = createQuiz(data, { rng: noShuffle });
+  assert.ok(!isValidState(data, { ...s, questionIndex: 99 }));
+  assert.ok(!isValidState(data, { ...s, levelIndex: -1 }));
+  assert.ok(!isValidState(data, { ...s, answers: [null] }));
+  assert.ok(!isValidState(data, { ...s, order: [['a1'], ['b1']] })); // pergunta nova no banco
+  assert.ok(!isValidState(data, { ...s, order: [['a1', 'b1'], ['a2']] })); // pergunta mudou de nível
+  assert.ok(!isValidState(data, { ...s, order: [['a1', 'a1'], ['b1']] }));
+});

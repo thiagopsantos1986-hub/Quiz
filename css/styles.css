@@ -11,6 +11,7 @@
   --no: #a31d1d;
   --no-bg: #fbe8e8;
   --focus: #1a56db;
+  --link: #8f3612;
   --radius: 14px;
 }
 
@@ -28,6 +29,7 @@
     --no: #ff9a9a;
     --no-bg: #3a1717;
     --focus: #8ab4ff;
+    --link: #e8825a;
   }
 }
 
@@ -46,6 +48,10 @@ body {
   padding: 1rem;
   outline: none;
 }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (scripting: none) { .loading { display: none; } }
 
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 1rem; top: 1rem; background: var(--surface); padding: .5rem; z-index: 1; }
@@ -117,8 +123,7 @@ progress { flex: 1; height: .75rem; accent-color: var(--accent); }
 .verdict { font-weight: 700; }
 .feedback.ok .verdict { color: var(--ok); }
 .feedback.no .verdict { color: var(--no); }
-a { color: var(--accent); }
-@media (prefers-color-scheme: light) { a { color: #8f3612; } }
+a { color: var(--link); }
 
 .next { margin-top: 1rem; width: 100%; }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin: 1rem 0; }

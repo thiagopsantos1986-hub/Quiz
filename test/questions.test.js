@@ -31,3 +31,8 @@ test('validador detecta problemas', () => {
   assert.match(errors, /duplicado/);
   assert.match(errors, /inexistente/);
 });
+
+test('validador não quebra com nível nulo', () => {
+  const errors = validateQuestions({ levels: [null], questions: data.questions });
+  assert.ok(errors.includes('Nível sem "id" ou "name".'));
+});

@@ -9,9 +9,9 @@ export function validateQuestions(data) {
 
   const levelIds = new Set();
   for (const lv of data.levels) {
-    if (!lv.id || !lv.name) errors.push('Nível sem "id" ou "name".');
+    if (!lv?.id || !lv?.name) errors.push('Nível sem "id" ou "name".');
     else if (levelIds.has(lv.id)) errors.push(`Nível duplicado: ${lv.id}`);
-    levelIds.add(lv.id);
+    if (lv?.id) levelIds.add(lv.id);
   }
 
   const seen = new Set();

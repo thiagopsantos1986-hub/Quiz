@@ -1,31 +1,47 @@
 # Quiz Claude Code
 
-Quiz de Verdadeiro ou Falso sobre o Claude Code, em português: três níveis, 21 perguntas, com explicação e link da documentação em cada resposta.
+Quiz de Verdadeiro ou Falso sobre o Claude Code, em português: três níveis, 21 perguntas, com explicação e link da documentação em cada resposta. Feito com Next.js, TypeScript e Supabase.
 
 ## Rodar localmente
 
-É preciso um servidor HTTP (`file://` não funciona):
+Requer Node 22.18 ou mais recente.
 
 ```sh
-python -m http.server 8080
+npm install
+cp .env.local.example .env.local   # preencha as variáveis
+npm run dev
 ```
 
-Depois, abra http://localhost:8080.
+Depois, abra http://localhost:3000.
 
-## Testes
+## Banco de dados
 
-Requer Node 18 ou mais recente, sem dependências:
+Com Docker, `npx supabase start` sobe um Supabase local já com as tabelas e as perguntas. `npx supabase status` mostra a URL e as chaves.
+
+Em um projeto na nuvem:
 
 ```sh
-npm test
+npx supabase login
+npx supabase link --project-ref SEU_PROJETO
+npx supabase db push --include-seed
 ```
+
+Se preferir o painel, execute no SQL Editor `supabase/migrations/0001_init.sql` e depois `supabase/seed.sql`.
 
 ## Perguntas
 
-Ficam em `data/questions.json` e podem ser editadas sem tocar no código.
+Edite `data/questions.json`, rode `npm run seed:generate` e aplique o `supabase/seed.sql` no banco.
+
+## Verificações
+
+```sh
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
 
 ## Deploy
 
-Cada push na `main` roda os testes e publica no GitHub Pages (`.github/workflows/deploy.yml`). Só `index.html`, `css/`, `js/` e `data/` vão para o site.
-
-Ativação, uma única vez: em **Settings → Pages**, escolha **GitHub Actions** como fonte.
+Na Vercel, importe o repositório e cadastre as variáveis do `.env.local.example`. O GitHub Actions (`.github/workflows/ci.yml`) só roda as verificações.

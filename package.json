@@ -1,11 +1,38 @@
 {
   "name": "quiz-claude-code",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "description": "Quiz Verdadeiro/Falso sobre o Claude Code",
+  "engines": {
+    "node": ">=22.18"
+  },
   "scripts": {
-    "test": "node --test test/",
-    "serve": "python -m http.server 8080"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "next typegen && tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "node --test \"test/*.test.ts\"",
+    "seed:generate": "node scripts/generate-seed.ts"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
+    "next": "~16.5",
+    "react": "~19.3",
+    "react-dom": "~19.3",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^10.17.0",
+    "eslint-config-next": "~16.5",
+    "eslint-config-prettier": "^10.2.0",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0"
   }
 }

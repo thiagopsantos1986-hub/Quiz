@@ -1,12 +1,28 @@
 // Wrapper do localStorage. Nunca lança: se o armazenamento estiver indisponível
 // (modo privado, bloqueado) ou corrompido, cai para memória.
 
-import { STORAGE_KEY, HISTORY_LIMIT } from './config.js';
+import type { SavedQuiz } from '../types/quiz.ts';
+import { HISTORY_LIMIT, STORAGE_KEY } from './config.ts';
 
-const EMPTY = () => ({ best: null, lastAttempt: null, history: [], inProgress: null });
+export interface Attempt {
+  score: number;
+  total: number;
+  byLevel: { id: string; correct: number; total: number }[];
+}
+
+export interface StoredData {
+  best: number | null;
+  lastAttempt: (Attempt & { date: string }) | null;
+  history: (Attempt & { date: string })[];
+  inProgress: SavedQuiz | null;
+}
+
+type Backend = Pick<Storage, 'getItem' | 'setItem'>;
+
+const EMPTY = (): StoredData => ({ best: null, lastAttempt: null, history: [], inProgress: null });
 
 // Só acessar `localStorage` já lança SecurityError se o navegador bloquear os dados do site.
-function defaultBackend() {
+function defaultBackend(): Backend | null {
   try {
     return globalThis.localStorage;
   } catch {
@@ -14,11 +30,11 @@ function defaultBackend() {
   }
 }
 
-export function createStorage(backend = defaultBackend(), key = STORAGE_KEY) {
+export function createStorage(backend: Backend | null = defaultBackend(), key = STORAGE_KEY) {
   let memory = EMPTY();
   let unsaved = false; // a última gravação falhou: a memória é mais nova que o backend
 
-  function read() {
+  function read(): StoredData {
     if (unsaved) return memory;
     try {
       const raw = backend?.getItem(key);
@@ -31,7 +47,7 @@ export function createStorage(backend = defaultBackend(), key = STORAGE_KEY) {
     }
   }
 
-  function write(data) {
+  function write(data: StoredData) {
     memory = data;
     try {
       backend?.setItem(key, JSON.stringify(data));
@@ -43,8 +59,7 @@ export function createStorage(backend = defaultBackend(), key = STORAGE_KEY) {
 
   return {
     read,
-    // attempt: { score, total, byLevel: [{id, correct, total}] }
-    recordAttempt(attempt) {
+    recordAttempt(attempt: Attempt) {
       const cur = read();
       const entry = { ...attempt, date: new Date().toISOString() };
       write({
@@ -55,7 +70,7 @@ export function createStorage(backend = defaultBackend(), key = STORAGE_KEY) {
         inProgress: null,
       });
     },
-    saveProgress(state) {
+    saveProgress(state: SavedQuiz) {
       write({ ...read(), inProgress: state });
     },
     clearProgress() {

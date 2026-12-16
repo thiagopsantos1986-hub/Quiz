@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { validateQuestions } from '../js/validate.js';
+import { validateQuestions } from '../lib/validate.ts';
 
 const data = JSON.parse(readFileSync(new URL('../data/questions.json', import.meta.url), 'utf8'));
 
@@ -12,7 +12,7 @@ test('questions.json é válido', () => {
 test('7 perguntas por nível e 21 no total', () => {
   assert.equal(data.questions.length, 21);
   for (const lv of data.levels) {
-    assert.equal(data.questions.filter((q) => q.level === lv.id).length, 7, lv.id);
+    assert.equal(data.questions.filter((q: { level: string }) => q.level === lv.id).length, 7, lv.id);
   }
 });
 

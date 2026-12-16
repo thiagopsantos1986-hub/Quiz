@@ -42,4 +42,4 @@ Site estático, JS puro com ES modules, sem framework, sem backend e sem build (
 ## Pendências (v1)
 
 - Teste manual no navegador: console, teclado, layouts em 320/768/1280 px e Lighthouse ≥ 90.
-- Deploy em hospedagem estática (GitHub Pages ou Netlify); ainda não há repositório remoto.
+- Deploy em hospedagem estática (GitHub Pages ou Netlify). Repositório remoto: https://github.com/thiagopsantos1986-hub/Quiz (branch `main`).

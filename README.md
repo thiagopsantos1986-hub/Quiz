@@ -23,3 +23,9 @@ npm test
 ## Perguntas
 
 Ficam em `data/questions.json` e podem ser editadas sem tocar no código.
+
+## Deploy
+
+Cada push na `main` roda os testes e publica no GitHub Pages (`.github/workflows/deploy.yml`). Só `index.html`, `css/`, `js/` e `data/` vão para o site.
+
+Ativação, uma única vez: em **Settings → Pages**, escolha **GitHub Actions** como fonte.
